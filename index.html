@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APK Web Toolkit Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+    :root {
+        --bg: #0f0c29;
+        --text: #ffffff;
+        --glass: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.2);
+        --accent: #00e5ff;
+        --accent-hover: #ff00ea;
+        --terminal-green: #00ff41;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', monospace; }
+
+    body {
+        background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        background-size: 400% 400%;
+        animation: aurora 15s ease infinite;
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px 15px;
+    }
+
+    @keyframes aurora {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .container {
+        width: 100%;
+        max-width: 420px;
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+        position: fixed;
+        top: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #000;
+        color: #fff;
+        padding: 8px 20px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        z-index: 100;
+        box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+        border: 1px solid #333;
+    }
+
+    /* Glass Navigation Container */
+    .nav-bar {
+        position: relative;
+        display: flex;
+        justify-content: space-around;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 25px;
+        padding: 5px;
+        z-index: 1;
+    }
+
+    .glass-pill {
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 5px;
+        width: calc((100% - 10px) / 3);
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), width 0.3s ease;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .nav-item {
+        position: relative;
+        flex: 1;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.5);
+        text-decoration: none;
+        font-size: 12px;
+        padding: 10px 0;
+        border-radius: 20px;
+        transition: color 0.3s;
+        z-index: 2;
+        cursor: pointer;
+    }
+    .nav-item.active {
+        color: #fff;
+        font-weight: bold;
+        text-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+
+    /* Liquid Glass Card */
+    .card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 20px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        display: none;
+    }
+    .card.active-card { display: block; }
+
+    h1 {
+        font-family: 'Arial Black', sans-serif;
+        text-align: center;
+        font-size: 22px;
+        text-transform: uppercase;
+        color: var(--accent);
+        -webkit-text-stroke: 1px #000;
+        text-shadow: 2px 2px 0px #ff00ea;
+        margin-bottom: 15px;
+    }
+
+    label {
+        display: block;
+        font-size: 11px;
+        color: var(--terminal-green);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        font-weight: bold;
+    }
+
+    .file-input-wrapper input[type="file"] { display: none; }
+    .file-label {
+        display: block;
+        width: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px dashed rgba(0, 229, 255, 0.4);
+        color: var(--terminal-green);
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        font-weight: bold;
+        margin-bottom: 15px;
+        font-size: 13px;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(45deg, #00e5ff, #ff00ea);
+        color: #000;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 900;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-bottom: 3px solid #000;
+        border-right: 3px solid #000;
+        margin-bottom: 10px;
+    }
+    .btn:active:not(:disabled) { transform: translate(2px, 2px); border-bottom: 1px solid #000; border-right: 1px solid #000; }
+    .btn:disabled { background: #333; color: #666; cursor: not-allowed; border-bottom: 3px solid #111; border-right: 3px solid #111; }
+
+    .terminal-text {
+        font-size: 11px;
+        color: var(--terminal-green);
+        margin-bottom: 15px;
+        padding: 10px;
+        background: rgba(0,0,0,0.6);
+        border-radius: 8px;
+        font-family: monospace;
+        word-wrap: break-word;
+        height: 150px;
+        overflow-y: auto;
+        border-left: 3px solid var(--terminal-green);
+        white-space: pre-wrap;
+    }
+
+    input[type="text"] {
+        width: 100%;
+        background: rgba(0,0,0,0.6);
+        border: 1px solid var(--accent);
+        color: #fff;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        font-family: monospace;
+        font-size: 12px;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="dynamic-island">APK TOOLKIT PRO</div>
+
+<div class="container">
+    <nav class="nav-bar" id="navBar">
+        <div class="glass-pill" id="glassPill"></div>
+        <a href="#" class="nav-item active" onclick="switchTab(0)">Ekstrak</a>
+        <a href="#" class="nav-item" onclick="switchTab(1)">Cari / Baca</a>
+        <a href="#" class="nav-item" onclick="switchTab(2)">Manifest</a>
+    </nav>
+
+    <!-- TAB 1: EKSTRAK / UNZIP -->
+    <div class="card active-card" id="card-0">
+        <h1>APK<br>UNZIPPER</h1>
+        <div class="terminal-text" id="log0">root@apk:~# ready<br>[OK] Menunggu file...</div>
+        <label>Pilih File APK</label>
+        <div class="file-input-wrapper">
+            <input type="file" id="apkFile" accept=".apk">
+            <label for="apkFile" class="file-label" id="fileLabel">Ketuk untuk pilih .apk</label>
+        </div>
+        <button class="btn" id="btnUnzip" disabled onclick="prosesUnzip()">Extract to ZIP</button>
+    </div>
+
+    <!-- TAB 2: CARI & BACA -->
+    <div class="card" id="card-1">
+        <h1>APK<br>SEARCHER</h1>
+        <div class="terminal-text" id="log1">root@apk:~# waiting<br>Upload APK dulu di menu Ekstrak.</div>
+        
+        <label>Cari String</label>
+        <input type="text" id="keywordInput" placeholder="contoh: api_key atau http">
+        <button class="btn" id="btnSearch" disabled onclick="cariString()">Cari</button>
+        
+        <label>Baca File Spesifik</label>
+        <input type="text" id="pathInput" placeholder="contoh: res/values/strings.xml">
+        <button class="btn" id="btnRead" disabled onclick="bacaFile()">Baca File</button>
+    </div>
+
+    <!-- TAB 3: MANIFEST VIEWER -->
+    <div class="card" id="card-2">
+        <h1>APK<br>MANIFEST</h1>
+        <div class="terminal-text" id="log2">root@apk:~# ready<br>Upload APK dulu di menu Ekstrak.</div>
+        <button class="btn" id="btnManifest" disabled onclick="bacaManifest()">Baca Manifest (Hex)</button>
+    </div>
+</div>
+
+<script>
+    let loadedZip = null;
+    let loadedFile = null;
+
+    // --- LOGIKA NAVIGASI ---
+    const navItems = document.querySelectorAll('.nav-item');
+    const glassPill = document.getElementById('glassPill');
+    
+    function switchTab(index) {
+        const item = navItems[index];
+        glassPill.style.transform = `translateX(${item.offsetLeft - 5}px)`;
+        glassPill.style.width = `${item.offsetWidth}px`;
+        
+        navItems.forEach(nav => nav.classList.remove('active'));
+        item.classList.add('active');
+        
+        document.querySelectorAll('.card').forEach(card => card.classList.remove('active-card'));
+        document.getElementById(`card-${index}`).classList.add('active-card');
+    }
+    window.addEventListener('load', () => switchTab(0));
+
+    // --- LOGIKA FILE UPLOAD ---
+    const fileInput = document.getElementById('apkFile');
+    const fileLabel = document.getElementById('fileLabel');
+    const btnUnzip = document.getElementById('btnUnzip');
+    const btnSearch = document.getElementById('btnSearch');
+    const btnRead = document.getElementById('btnRead');
+    const btnManifest = document.getElementById('btnManifest');
+    const log0 = document.getElementById('log0');
+    const log1 = document.getElementById('log1');
+    const log2 = document.getElementById('log2');
+
+    fileInput.addEventListener('change', async () => {
+        if (fileInput.files.length > 0) {
+            loadedFile = fileInput.files[0];
+            fileLabel.innerText = loadedFile.name;
+            fileLabel.style.borderColor = '#00ff41';
+            log0.innerText = `root@apk:~# loading\n[+] ${loadedFile.name}`;
+            
+            try {
+                loadedZip = await JSZip.loadAsync(loadedFile);
+                btnUnzip.disabled = false;
+                btnSearch.disabled = false;
+                btnRead.disabled = false;
+                btnManifest.disabled = false;
+                log1.innerText = `root@apk:~# ready\n[+] Memori siap.\nCari atau baca file.`;
+                log2.innerText = `root@apk:~# ready\n[+] Memori siap.\nKlik baca manifest.`;
+            } catch(e) {
+                log0.innerText = "Error: " + e.message;
+            }
+        }
+    });
+
+    // --- FITUR 1: UNZIP ---
+    async function prosesUnzip() {
+        if (!loadedZip) return;
+        btnUnzip.disabled = true;
+        btnUnzip.innerText = "EXTRACTING...";
+        log0.innerText = `root@apk:~# extracting...`;
+
+        try {
+            const newZip = new JSZip();
+            for (const [filename, fileData] of Object.entries(loadedZip.files)) {
+                if (!fileData.dir) {
+                    newZip.file(filename, await fileData.async("blob"));
+                }
+            }
+            const outBlob = await newZip.generateAsync({type:"blob", compression: "STORE"});
+            
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                const a = document.createElement('a');
+                a.href = reader.result;
+                a.download = loadedFile.name.replace(".apk", "_unzipped.zip");
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                log0.innerText = `root@apk:~# success\n[OK] ZIP berhasil diunduh.`;
+                btnUnzip.innerText = "Extract to ZIP";
+                btnUnzip.disabled = false;
+            };
+            reader.readAsDataURL(outBlob);
+        } catch (err) {
+            log0.innerText = "Error: " + err.message;
+            btnUnzip.innerText = "Extract to ZIP";
+            btnUnzip.disabled = false;
+        }
+    }
+
+    // --- FITUR 2: CARI STRING ---
+    async function cariString() {
+        if (!loadedZip) return;
+        const keyword = document.getElementById('keywordInput').value.trim();
+        if (!keyword) return alert("Masukkan keyword!");
+
+        log1.innerText = `root@apk:~# searching "${keyword}"...`;
+        let foundCount = 0;
+        
+        for (const [filename, fileData] of Object.entries(loadedZip.files)) {
+            if (filename.endsWith('.dex') || filename.endsWith('.xml')) {
+                const text = await fileData.async("string");
+                if (text.includes(keyword)) {
+                    foundCount++;
+                    const idx = text.indexOf(keyword);
+                    const snippet = text.substring(Math.max(0, idx-20), idx+keyword.length+20).replace(/\n/g, ' ');
+                    log1.innerText += `\n[+] ${filename}\n    ...${snippet}...`;
+                }
+            }
+        }
+        if (foundCount === 0) log1.innerText += `\n[-] Tidak ketemu.`;
+        else log1.innerText += `\n[OK] Selesai.`;
+    }
+
+    // --- FITUR 3: BACA FILE ---
+    async function bacaFile() {
+        if (!loadedZip) return;
+        const path = document.getElementById('pathInput').value.trim();
+        if (!path) return alert("Masukkan path file!");
+
+        const file = loadedZip.file(path);
+        if (!file) {
+            log1.innerText = `root@apk:~# error\n[-] File "${path}" tidak ditemukan.`;
+            return;
+        }
+
+        try {
+            const content = await file.async("string");
+            log1.innerText = `root@apk:~# reading ${path}\n\n` + content.substring(0, 2000) + (content.length > 2000 ? "\n\n...[TRUNCATED]" : "");
+        } catch(e) {
+            log1.innerText = `root@apk:~# error\n[-] Gagal baca file.`;
+        }
+    }
+
+    // --- FITUR 4: BACA MANIFEST ---
+    async function bacaManifest() {
+        if (!loadedZip) return;
+        log2.innerText = "Membaca AndroidManifest.xml...";
+
+        const manifestFile = loadedZip.file("AndroidManifest.xml");
+        if (!manifestFile) {
+            log2.innerText = "Error: AndroidManifest.xml tidak ditemukan.";
+            return;
+        }
+
+        try {
+            const buffer = await manifestFile.async("uint8array");
+            let hexString = "";
+            for (let i = 0; i < Math.min(buffer.length, 1500); i++) {
+                let hex = buffer[i].toString(16).padStart(2, '0');
+                hexString += hex + " ";
+                if ((i + 1) % 16 === 0) hexString += "\n";
+            }
+            log2.innerText = "=== HEX DUMP MANIFEST ===\n";
+            log2.innerText += "Gunakan MT Manager / Apktool buat decode teksnya.\n\n";
+            log2.innerText += hexString;
+            log2.innerText += "\n\n... [TRUNCATED]";
+        } catch(e) {
+            log2.innerText = "Error: " + e.message;
+        }
+    }
+</script>
+
+</body>
+</html>
